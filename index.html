@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Local AI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen">
+
+    <!-- Main Container -->
+    <div class="bg-gray-800 p-8 rounded-lg shadow-2xl w-full max-w-lg mx-4">
+
+        <!-- Header -->
+        <h1 class="text-3xl font-bold text-center text-white mb-6">
+            <span role="img" aria-label="robot">🤖</span> My Local AI Assistant
+        </h1>
+
+        <!-- Chat Area -->
+        <div id="chat-box" class="h-64 overflow-y-auto border border-gray-700 p-4 rounded-lg mb-4 bg-gray-900 flex flex-col-reverse">
+            <div id="messages"></div>
+        </div>
+
+        <!-- Input Form -->
+        <form id="chat-form" class="flex">
+            <input type="text" id="user-input" class="flex-grow rounded-l-lg p-3 text-sm bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Type your message here...">
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold p-3 rounded-r-lg transition duration-200">
+                Send
+            </button>
+        </form>
+
+        <!-- Status Message -->
+        <p id="status" class="text-center text-sm text-gray-400 mt-4"></p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chatForm = document.getElementById('chat-form');
+            const userInput = document.getElementById('user-input');
+            const messagesDiv = document.getElementById('messages');
+            const statusDiv = document.getElementById('status');
+
+            // IMPORTANT: Replace with your actual webhook URL
+            const webhookUrl = 'http://localhost:5678/webhook/f9bff5a0-26ce-4319-b209-5f3d3ca60d48';
+
+            // Function to add a message to the chat
+            function addMessage(sender, text) {
+                const messageElement = document.createElement('div');
+                messageElement.classList.add('mb-2', 'p-3', 'rounded-lg', 'shadow-md', 'break-words');
+                if (sender === 'user') {
+                    messageElement.classList.add('bg-blue-600', 'self-end', 'text-right', 'ml-auto', 'text-white');
+                } else {
+                    messageElement.classList.add('bg-gray-700', 'self-start', 'mr-auto', 'text-white');
+                }
+                messageElement.innerText = text;
+                messagesDiv.prepend(messageElement); // Use prepend to show new messages at the top
+            }
+
+            // Handle form submission
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const message = userInput.value.trim();
+
+                if (!message) return;
+
+                // Display user message in the chat
+                addMessage('user', message);
+                userInput.value = '';
+
+                statusDiv.innerText = 'Thinking...';
+
+                try {
+                    const payload = {
+                        chatInput: message
+                    };
+
+                    const response = await fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        addMessage('assistant', `Error: ${errorText}`);
+                        statusDiv.innerText = 'Error occurred.';
+                        return;
+                    }
+
+                    const result = await response.json();
+                    addMessage('assistant', result.response);
+                    statusDiv.innerText = 'Ready';
+
+                } catch (error) {
+                    console.error('Error sending request:', error);
+                    addMessage('assistant', 'An error occurred while connecting to the assistant.');
+                    statusDiv.innerText = 'Connection error.';
+                }
+            });
+
+            // Initial message
+            addMessage('assistant', 'Hello! How can I help you today?');
+            statusDiv.innerText = 'Ready';
+        });
+    </script>
+</body>
+</html>
